@@ -29,6 +29,8 @@ class DetailedSettingsWindowController: NSWindowController {
     private var outputDirectoryBox: NSBox!
     /// Where film and TV rips are written before they're routed.
     private var ripsFolderField: NSTextField!
+    /// Where discs are read and encoded before moving into place; empty = default.
+    private var stagingFolderField: NSTextField!
     private var contentRoutingCheckbox: NSButton!
     private var autoRouteCheckbox: NSButton!
     private var moviesRootField: NSTextField!
@@ -322,6 +324,23 @@ class DetailedSettingsWindowController: NSWindowController {
         sectionStackView.addArrangedSubview(
             createLabelControlButtonRow(label: ripsLabel, control: ripsFolderField, button: ripsBrowse))
 
+        // DVDs, CDs, photo and data discs are read and encoded here first.
+        let stagingLabel = NSTextField(labelWithString: "Staging Folder:")
+        stagingFolderField = NSTextField()
+        stagingFolderField.placeholderString = "~/Library/Caches/Spindle/encoding"
+        stagingFolderField.toolTip = "Discs are copied and encoded here, then the finished files move "
+            + "into place. Choose a drive with room for a whole disc."
+        let stagingBrowse = NSButton(title: "Browse...", target: self, action: #selector(browseForStagingFolder))
+        sectionStackView.addArrangedSubview(
+            createLabelControlButtonRow(label: stagingLabel, control: stagingFolderField, button: stagingBrowse))
+        let stagingHint = NSTextField(wrappingLabelWithString:
+            "Temporary space for DVD, CD, photo and data discs (a DVD needs up to ~9 GB). "
+            + "Leave empty for the default. Avoid iCloud-synced folders. "
+            + "Blu-ray rips are written straight to the Rips Folder.")
+        stagingHint.font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
+        stagingHint.textColor = .secondaryLabelColor
+        sectionStackView.addArrangedSubview(stagingHint)
+
         // --- Content Routing: sort finished rips into Movies / TV Shows roots ---
         let routingHeader = NSTextField(labelWithString: "Content Routing (Plex libraries):")
         routingHeader.font = NSFont.boldSystemFont(ofSize: NSFont.systemFontSize)
@@ -395,6 +414,10 @@ class DetailedSettingsWindowController: NSWindowController {
 
     @objc private func browseForRipsFolder() {
         browseForFolder(into: ripsFolderField)
+    }
+
+    @objc private func browseForStagingFolder() {
+        browseForFolder(into: stagingFolderField)
     }
 
     @objc private func browseForMoviesRoot() {
@@ -711,6 +734,7 @@ class DetailedSettingsWindowController: NSWindowController {
         contentRoutingCheckbox.state = settingsManager.contentRoutingEnabled ? .on : .off
         autoRouteCheckbox.state = settingsManager.autoRouteHighConfidence ? .on : .off
         ripsFolderField.stringValue = settingsManager.lastOutputPath ?? ""
+        stagingFolderField.stringValue = settingsManager.stagingFolder ?? ""
         moviesRootField.stringValue = settingsManager.moviesRootDirectory
         tvShowsRootField.stringValue = settingsManager.tvShowsRootDirectory
         tmdbKeyField?.stringValue = settingsManager.tmdbAPIKey
@@ -789,6 +813,7 @@ class DetailedSettingsWindowController: NSWindowController {
         // Content routing.
         contentRoutingCheckbox.state = .off
         autoRouteCheckbox.state = .off
+        stagingFolderField.stringValue = ""
 
         // Advanced scripts.
         preProcessingScriptField.stringValue = ""
@@ -846,6 +871,7 @@ class DetailedSettingsWindowController: NSWindowController {
         if !ripsFolder.isEmpty {
             settingsManager.lastOutputPath = NSString(string: ripsFolder).expandingTildeInPath
         }
+        settingsManager.stagingFolder = stagingFolderField.stringValue
         if !moviesRootField.stringValue.isEmpty {
             settingsManager.moviesRootDirectory =
                 NSString(string: moviesRootField.stringValue).expandingTildeInPath

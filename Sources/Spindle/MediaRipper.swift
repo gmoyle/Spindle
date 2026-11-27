@@ -168,8 +168,8 @@ class MediaRipper {
 
     /// This rip's staging folder; removed with the rip's other staging.
     private(set) lazy var stagingFolder: String = {
-        let path = AppIdentity.cachesDirectory
-            .appendingPathComponent("encoding/rip-\(UUID().uuidString)").path
+        let path = AppIdentity.stagingDirectory
+            .appendingPathComponent("rip-\(UUID().uuidString)").path
         stagingDirectoriesToRemove.append(path)
         return path
     }()

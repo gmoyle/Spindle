@@ -151,7 +151,8 @@ swiftlint lint
 
 - **Encode to local staging, then move atomically.** The user's `~/Documents` (including default
   output folders, and this repo) is iCloud-synced and viewed from Windows. ffmpeg writes to
-  `~/Library/Caches/Spindle/encoding/` (`encodingStagingPath`), and only finished files are
+  `AppIdentity.stagingDirectory` (default `~/Library/Caches/Spindle/encoding/`, or the Staging
+  Folder set in Settings; `encodingStagingPath`), and only finished files are
   moved into place. Never write partial output into a synced directory.
 - **One process on the drive at a time.** UHD failures ("Failed to open disc", no output) come
   from drive contention (makemkvcon falls back to "OS access mode"), not from licensing. Never
