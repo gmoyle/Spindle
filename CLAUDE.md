@@ -151,7 +151,8 @@ swiftlint lint
 
 - **Encode to local staging, then move atomically.** The user's `~/Documents` (including default
   output folders, and this repo) is iCloud-synced and viewed from Windows. ffmpeg writes to
-  `~/Library/Caches/Spindle/encoding/` (`encodingStagingPath`), and only finished files are
+  `AppIdentity.stagingDirectory` (default `~/Library/Caches/Spindle/encoding/`, or the Staging
+  Folder set in Settings; `encodingStagingPath`), and only finished files are
   moved into place. Never write partial output into a synced directory.
 - **One process on the drive at a time.** UHD failures ("Failed to open disc", no output) come
   from drive contention (makemkvcon falls back to "OS access mode"), not from licensing. Never
@@ -162,6 +163,13 @@ swiftlint lint
   another drive is being read, MakeMKV opens its disc by device (`dev:/dev/rdiskN`) instead,
   and a read starting during an enumeration waits for it. If `dev:` fails, the later read
   waits for the earlier one and enumerates.
+- **Imports never touch a device.** Import Media (`MainViewController+Import`, `MediaImport.swift`)
+  presents folders and disc images as discs. `ImportSources` lists them: MakeMKV opens them as
+  `file:` (`makeMKVSpec`), `findRawDVDDevice` gives a folder no device (diskutil would name the
+  host disk) and a mounted image only its own, and an "eject" ends the import (`finishImport`).
+  makemkvcon opens every optical drive on start even for `file:` (and with `--noscan`), so
+  `MakeMKVBackend.whileNoDiscIsRead` runs it only when no disc is being read, holding the
+  enumeration lock.
 - **Release the device before ejecting.** `dvdDecryptor.closeDevice()` must run before the eject
   request, or the eject fails as busy.
 - **Settings window tabs**: `NSTabViewItem.view` must be the scroll view itself. Wrapping it in

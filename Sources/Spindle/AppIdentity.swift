@@ -29,6 +29,32 @@ enum AppIdentity {
         return caches.appendingPathComponent(name, isDirectory: true)
     }
 
+    /// The default staging folder: `~/Library/Caches/Spindle/encoding`.
+    static var defaultStagingDirectory: URL {
+        cachesDirectory.appendingPathComponent("encoding", isDirectory: true)
+    }
+
+    /// Where rips stage while they're read and encoded: the Staging Folder set in
+    /// Settings, else `defaultStagingDirectory`. Falls back to the default when the
+    /// chosen folder can't be created (its drive isn't connected, say), so a rip
+    /// never fails just because the staging drive is gone.
+    static var stagingDirectory: URL {
+        stagingDirectory(custom: SettingsManager.shared.stagingFolder)
+    }
+
+    static func stagingDirectory(custom: String?, fileManager: FileManager = .default) -> URL {
+        guard let custom, !custom.isEmpty else { return defaultStagingDirectory }
+        let url = URL(fileURLWithPath: NSString(string: custom).expandingTildeInPath, isDirectory: true)
+        do {
+            try fileManager.createDirectory(at: url, withIntermediateDirectories: true)
+            return url
+        } catch {
+            NSLog("Spindle: staging folder \(url.path) unavailable (\(error.localizedDescription)); "
+                  + "using \(defaultStagingDirectory.path)")
+            return defaultStagingDirectory
+        }
+    }
+
     // MARK: - Migration from AutoRip2MKV
 
     private static let migratedKey = "migratedFromAutoRip2MKV"

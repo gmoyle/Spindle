@@ -49,6 +49,7 @@ class SettingsManager {
         static let tmdbAPIKey = "tmdbAPIKey"
         static let contentRoutingEnabled = "contentRoutingEnabled"
         static let autoRouteHighConfidence = "autoRouteHighConfidence"
+        static let stagingFolder = "stagingFolder"
     }
 
     private init() {}
@@ -118,6 +119,27 @@ class SettingsManager {
         }
         set {
             userDefaults.set(newValue, forKey: Keys.lastOutputPath)
+        }
+    }
+
+    // MARK: - Staging Folder
+
+    /// Where discs are read and encoded before the finished files move into
+    /// the library. Nil (the default) means `~/Library/Caches/Spindle/encoding`;
+    /// see `AppIdentity.stagingDirectory`.
+    var stagingFolder: String? {
+        get {
+            let value = userDefaults.string(forKey: Keys.stagingFolder)?
+                .trimmingCharacters(in: .whitespaces) ?? ""
+            return value.isEmpty ? nil : value
+        }
+        set {
+            let value = newValue?.trimmingCharacters(in: .whitespaces) ?? ""
+            if value.isEmpty {
+                userDefaults.removeObject(forKey: Keys.stagingFolder)
+            } else {
+                userDefaults.set(NSString(string: value).expandingTildeInPath, forKey: Keys.stagingFolder)
+            }
         }
     }
 
