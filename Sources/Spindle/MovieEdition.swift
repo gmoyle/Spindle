@@ -44,19 +44,22 @@ enum MovieEdition {
 
     /// The label's words with the edition taken out, and the edition. The
     /// edition must come after at least one title word that isn't "the", so a
-    /// film called "The Final Cut" stays a title.
+    /// film called "The Final Cut" stays a title. A phrase may also be run
+    /// together into one word ("SPEED_SPECIALEDITION_DISC1").
     static func split(volumeName: String) -> (titleWords: [String], edition: String?) {
         let words = volumeName
             .components(separatedBy: CharacterSet(charactersIn: "_-. "))
             .filter { !$0.isEmpty }
         let lower = words.map { $0.lowercased() }
         for phrase in phrases {
-            let count = phrase.words.count
-            guard lower.count > count else { continue }
-            for start in 1...(lower.count - count) where Array(lower[start..<start + count]) == phrase.words {
-                let remaining = Array(words[..<start]) + Array(words[(start + count)...])
-                guard remaining.contains(where: { $0.lowercased() != "the" }) else { continue }
-                return (remaining, phrase.name)
+            for form in phrase.words.count > 1 ? [phrase.words, [phrase.words.joined()]] : [phrase.words] {
+                let count = form.count
+                guard lower.count > count else { continue }
+                for start in 1...(lower.count - count) where Array(lower[start..<start + count]) == form {
+                    let remaining = Array(words[..<start]) + Array(words[(start + count)...])
+                    guard remaining.contains(where: { $0.lowercased() != "the" }) else { continue }
+                    return (remaining, phrase.name)
+                }
             }
         }
         // Short forms, only as the label's last word: "ARMY_OF_DARKNESS_DC".

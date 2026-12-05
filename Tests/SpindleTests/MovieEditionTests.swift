@@ -30,6 +30,16 @@ final class MovieEditionTests: XCTestCase {
                        "ARMY OF DARKNESS")
     }
 
+    /// Some labels run the edition into one word.
+    func testRunTogetherEdition() {
+        let split = MovieEdition.split(volumeName: "SPEED_SPECIALEDITION_DISC1")
+        XCTAssertEqual(split.titleWords, ["SPEED", "DISC1"])
+        XCTAssertEqual(split.edition, "Special Edition")
+        XCTAssertEqual(MovieEdition.edition(inVolumeName: "ALIEN_DIRECTORSCUT"), "Director's Cut")
+        XCTAssertEqual(DiscTitleQuery.candidates(fromVolumeName: "SPEED_SPECIALEDITION_DISC1").first, "SPEED")
+        XCTAssertNil(MovieEdition.edition(inVolumeName: "SPECIALEDITION"), "a title must be left")
+    }
+
     func testFileNameTags() {
         XCTAssertEqual(MovieEdition.taggedBase("Army of Darkness (1993)", edition: "Director's Cut"),
                        "Army of Darkness (1993) {edition-Director's Cut}")
