@@ -107,7 +107,9 @@ extension MediaRipper {
             }
             var arguments = dvdEncodeArguments(for: title, input: sourcePath, output: plan.stagingPath,
                                                configuration: configuration, ffmpegPath: ffmpegPath,
-                                               labelLanguagesFromIFO: staged[plan.index] == nil)
+                                               labelLanguagesFromIFO: staged[plan.index] == nil,
+                                               filmRate: DVDFrameRate.isFilm(input: sourcePath,
+                                                                             ffmpegPath: ffmpegPath))
             if let home = homeVideo {
                 // Before the trailing "-f matroska -y <output>".
                 let name = (plan.outputFileName as NSString).deletingPathExtension
@@ -424,7 +426,7 @@ extension MediaRipper {
     /// tracks), so IFO-order labels are only applied to raw VOB input.
     func dvdEncodeArguments(for title: DVDTitle, input: String, output: String,
                             configuration: RippingConfiguration, ffmpegPath: String,
-                            labelLanguagesFromIFO: Bool = true) -> [String] {
+                            labelLanguagesFromIFO: Bool = true, filmRate: Bool = false) -> [String] {
         // Large probe window: audio/subtitle substreams in MPEG-PS appear
         // sporadically, and ffmpeg's default quick scan misses them entirely.
         var args = ["-probesize", "200M", "-analyzeduration", "120M"]
@@ -445,6 +447,8 @@ extension MediaRipper {
             // progressive content passes through untouched
             args.append(contentsOf: ["-vf", "bwdif=mode=send_frame:parity=auto:deint=interlaced"])
         }
+        // Film (see DVDFrameRate): even 23.976 fps instead of the 29.97 clock.
+        if filmRate { args.append(contentsOf: ["-fps_mode", "cfr", "-r", DVDFrameRate.film]) }
         args.append(contentsOf: audioEncoderArguments(for: configuration.audioCodec))
         if configuration.includeSubtitles { args.append(contentsOf: ["-c:s", "copy"]) }
         if configuration.includeChapters  { args.append(contentsOf: ["-map_chapters", "0"]) }
