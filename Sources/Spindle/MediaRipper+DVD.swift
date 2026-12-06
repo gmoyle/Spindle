@@ -69,7 +69,10 @@ extension MediaRipper {
         // remuxes the title without re-encoding. Titles it can't stage fall
         // back to the libdvdcss reader below.
         var staged: [Int: String] = [:]   // plan index -> staged MKV from MakeMKV
-        if SettingsManager.shared.useMakeMKVForDVD && MakeMKVBackend.isInstalled {
+        // An imported DVD folder can only be read by MakeMKV: it has no device.
+        let folderImport = ImportSources.shared.isFolder(dvdPath)
+        if folderImport && !MakeMKVBackend.isInstalled { throw MediaRipperError.importNeedsMakeMKV }
+        if (SettingsManager.shared.useMakeMKVForDVD || folderImport) && MakeMKVBackend.isInstalled {
             do {
                 staged = try stageDVDTitlesWithMakeMKV(dvdPath: dvdPath, plans: plans)
             } catch let error as MakeMKVBackend.MakeMKVError {
@@ -104,7 +107,9 @@ extension MediaRipper {
             }
             var arguments = dvdEncodeArguments(for: title, input: sourcePath, output: plan.stagingPath,
                                                configuration: configuration, ffmpegPath: ffmpegPath,
-                                               labelLanguagesFromIFO: staged[plan.index] == nil)
+                                               labelLanguagesFromIFO: staged[plan.index] == nil,
+                                               filmRate: DVDFrameRate.isFilm(input: sourcePath,
+                                                                             ffmpegPath: ffmpegPath))
             if let home = homeVideo {
                 // Before the trailing "-f matroska -y <output>".
                 let name = (plan.outputFileName as NSString).deletingPathExtension
@@ -421,7 +426,7 @@ extension MediaRipper {
     /// tracks), so IFO-order labels are only applied to raw VOB input.
     func dvdEncodeArguments(for title: DVDTitle, input: String, output: String,
                             configuration: RippingConfiguration, ffmpegPath: String,
-                            labelLanguagesFromIFO: Bool = true) -> [String] {
+                            labelLanguagesFromIFO: Bool = true, filmRate: Bool = false) -> [String] {
         // Large probe window: audio/subtitle substreams in MPEG-PS appear
         // sporadically, and ffmpeg's default quick scan misses them entirely.
         var args = ["-probesize", "200M", "-analyzeduration", "120M"]
@@ -442,6 +447,8 @@ extension MediaRipper {
             // progressive content passes through untouched
             args.append(contentsOf: ["-vf", "bwdif=mode=send_frame:parity=auto:deint=interlaced"])
         }
+        // Film (see DVDFrameRate): even 23.976 fps instead of the 29.97 clock.
+        if filmRate { args.append(contentsOf: ["-fps_mode", "cfr", "-r", DVDFrameRate.film]) }
         args.append(contentsOf: audioEncoderArguments(for: configuration.audioCodec))
         if configuration.includeSubtitles { args.append(contentsOf: ["-c:s", "copy"]) }
         if configuration.includeChapters  { args.append(contentsOf: ["-map_chapters", "0"]) }
@@ -484,6 +491,12 @@ extension MediaRipper {
     func findRawDVDDevice(dvdPath: String) -> String? {
         // Already a raw device
         if dvdPath.hasPrefix("/dev/r") { return dvdPath }
+        // An imported folder has no device: diskutil would name the disk the
+        // folder is on. A mounted image's own device is fine.
+        if let source = ImportSources.shared.source(at: dvdPath) {
+            guard source.imagePath != nil else { return nil }
+            return source.devicePath.replacingOccurrences(of: "/dev/disk", with: "/dev/rdisk")
+        }
         // Block device -> convert to raw
         if dvdPath.hasPrefix("/dev/disk") {
             return dvdPath.replacingOccurrences(of: "/dev/disk", with: "/dev/rdisk")

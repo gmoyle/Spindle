@@ -35,8 +35,8 @@ extension MediaRipper {
         let label = (discPath as NSString).lastPathComponent
         delegate?.mediaRipperDidUpdateStatus("Copying \(media.count) photos from \(label)...")
 
-        let staging = AppIdentity.cachesDirectory
-            .appendingPathComponent("encoding/photos-\(UUID().uuidString.prefix(8))", isDirectory: true).path
+        let staging = AppIdentity.stagingDirectory
+            .appendingPathComponent("photos-\(UUID().uuidString.prefix(8))", isDirectory: true).path
         stagingDirectoriesToRemove.append(staging)
 
         var staged: [StagedPhoto] = []

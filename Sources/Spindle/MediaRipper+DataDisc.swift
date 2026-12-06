@@ -53,8 +53,8 @@ extension MediaRipper {
         guard !files.isEmpty else { throw DataDiscError.empty }
         delegate?.mediaRipperDidUpdateStatus("Copying \(files.count) files from \(label)...")
 
-        let stagingRoot = AppIdentity.cachesDirectory
-            .appendingPathComponent("encoding/disc-\(UUID().uuidString.prefix(8))", isDirectory: true).path
+        let stagingRoot = AppIdentity.stagingDirectory
+            .appendingPathComponent("disc-\(UUID().uuidString.prefix(8))", isDirectory: true).path
         stagingDirectoriesToRemove.append(stagingRoot)
         let folder = (stagingRoot as NSString).appendingPathComponent(MusicLibraryNaming.safe(label))
         try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
