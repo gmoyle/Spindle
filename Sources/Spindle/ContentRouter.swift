@@ -48,6 +48,7 @@ enum ContentRouter {
                                    discIdentity: String? = nil,
                                    titleDurationsSeconds: [Int],
                                    rippedTitles: [RippedTitle] = [],
+                                   seriesHint: Bool = false,
                                    settings: SettingsManager = .shared,
                                    queue: PendingRoutingQueue = .shared,
                                    tvFiler: TVFiling = TVLibraryFiler.defaultFiler) -> String {
@@ -72,6 +73,19 @@ enum ContentRouter {
                     rippedTitles: rippedTitles, note: reason))
                 return "Queued \(discName) for review: \(reason)"
             }
+        }
+
+        // A label probe names a series, but the structure alone wasn't
+        // confident (two feature-length episodes and no play-all join, say).
+        // Never files on its own — the review's guess just says TV, so one
+        // click names and files the episodes.
+        if seriesHint, rippedTitles.contains(where: \.isEpisode) {
+            queue.enqueue(PendingRouting(
+                discName: discName, discIdentity: discIdentity, folderPath: folderPath,
+                guessedType: .tvShow, confidence: classification.confidence,
+                rippedTitles: rippedTitles))
+            return "Queued \(discName) for review (its label names a TV series; guess: TV Show, "
+                + "confidence \(Int(classification.confidence * 100))%)."
         }
 
         // High-confidence, known type, auto-route enabled → move now.

@@ -48,7 +48,8 @@ extension MainViewController {
             ripBonusFeatures: settingsManager.ripBonusFeatures,
             album: mediaType == .audioCD ? resolvedAlbum : nil,
             photoDestination: mediaType == .photoDisc ? settingsManager.photoDestination : nil,
-            homeVideo: homeVideo
+            homeVideo: homeVideo,
+            likelySeries: mediaType.isVideo && homeVideo == nil ? resolvedLikelySeries : false
         )
     }
 }

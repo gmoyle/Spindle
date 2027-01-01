@@ -75,6 +75,9 @@ class MediaRipper {
         let titleDurationsSeconds: [Int]
         /// The titles ripped, in disc order (a TV disc's episodes and extras).
         var rippedTitles: [RippedTitle] = []
+        /// A label probe names a TV series for this disc (advisory; see
+        /// ContentRouter.handleCompletedRip).
+        var seriesHint: Bool = false
     }
     var routeAfterEncodes: PendingRoute?
 
@@ -200,6 +203,9 @@ class MediaRipper {
     var photoDestination: PhotoDestination? = nil
     // A burned DVD with no commercial title: ripped into Home Videos, named by date
     var homeVideo: HomeVideoInfo? = nil
+    // A label probe says the label names a TV series (advisory only: the
+    // title durations still decide movie-vs-TV; see ContentRouter)
+    var likelySeries: Bool = false
 
         enum VideoCodec {
             case h264, h265, av1, vp9

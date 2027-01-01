@@ -17,6 +17,34 @@ extension MainViewController {
                               completion: { resolution in DispatchQueue.main.async { completion(resolution) } })
     }
 
+    /// Does the label name a TV series? Advisory only — it never turns a
+    /// disc into a TV season by itself (the title durations still decide),
+    /// but a disc it flags gets its episodes chosen when its titles are
+    /// episode-shaped, and the review's guess says TV, so one click files it.
+    /// Calls back on the main thread.
+    func probeLikelySeries(volumeName: String, completion: @escaping (Bool) -> Void) {
+        let label = TVDiscLabel(volumeName: volumeName)
+        let provider = MetadataProviders.tv
+        let candidates = [label.query]
+            + DiscTitleQuery.candidates(fromVolumeName: label.query).filter { $0 != label.query }
+        appendToLog("No sure film for '\(volumeName)' — checking whether it's a TV series...")
+        func attempt(_ remaining: [String]) {
+            guard let query = remaining.first else {
+                DispatchQueue.main.async { completion(false) }
+                return
+            }
+            provider.searchSeries(query: query) { matches in
+                // An exact title match, not a "Mrs. Columbo"-style relative.
+                if matches.contains(where: { DiscTitleQuery.isSameTitle($0.name, query) }) {
+                    DispatchQueue.main.async { completion(true) }
+                    return
+                }
+                attempt(Array(remaining.dropFirst()))
+            }
+        }
+        attempt(candidates)
+    }
+
     /// After an unsure lookup queued `drive`: ask which film it is. TV season
     /// discs ("FIREFLY_D1") are named episode by episode instead, so they aren't asked.
     func askWhichFilm(for drive: OpticalDrive, resolution: DiscTitleQuery.Resolution) {

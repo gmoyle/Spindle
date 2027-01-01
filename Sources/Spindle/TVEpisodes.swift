@@ -97,14 +97,38 @@ struct TVEpisodeSelection: Equatable {
     static func select(durationsSeconds: [Double]) -> TVEpisodeSelection? {
         let classification = ContentTypeClassifier.classify(titleDurationsSeconds: durationsSeconds.map { Int($0) })
         guard classification.type == .tvShow else { return nil }
+        return episodeSelection(durationsSeconds: durationsSeconds, minEpisodes: 1)
+    }
 
+    /// The smallest episodic cluster an advisory selection accepts.
+    static let minAdvisoryEpisodes = 2
+
+    /// Advisory selection for a disc whose label names a series but whose
+    /// title durations the classifier alone didn't accept as a season (two
+    /// feature-length episodes with no play-all join, say). Episodes are
+    /// chosen so they're named and filed as episodes, but routing only
+    /// auto-files when the classifier itself said TV; otherwise the review's
+    /// guess says TV and the user confirms. Nil without at least
+    /// `minAdvisoryEpisodes` similar-length titles.
+    static func selectAdvisory(durationsSeconds: [Double]) -> TVEpisodeSelection? {
+        episodeSelection(durationsSeconds: durationsSeconds, minEpisodes: minAdvisoryEpisodes)
+    }
+
+    private static func episodeSelection(durationsSeconds: [Double], minEpisodes: Int) -> TVEpisodeSelection? {
         let minutes = durationsSeconds.map { $0 / 60 }
         let band = minutes.filter {
             $0 >= ContentTypeClassifier.episodeMinMinutes && $0 <= ContentTypeClassifier.episodeMaxMinutes
         }.sorted()
-        let cluster = ContentTypeClassifier.largestSimilarCluster(
+        var cluster = ContentTypeClassifier.largestSimilarCluster(
             band, tolerance: ContentTypeClassifier.clusterTolerance)
-        guard !cluster.isEmpty else { return nil }
+        // Episodes longer than the band (feature-length TV): a play-all
+        // join's parts are the episode lengths.
+        if cluster.count < minEpisodes,
+           let join = ContentTypeClassifier.playAllJoin(titleDurationsSeconds: durationsSeconds.map { Int($0) }),
+           join.partMinutes.count >= minEpisodes {
+            cluster = join.partMinutes.sorted()
+        }
+        guard cluster.count >= minEpisodes else { return nil }
         let typical = cluster[cluster.count / 2]
 
         // Up to 2.5× a typical episode can still be one (a double-length pilot).
