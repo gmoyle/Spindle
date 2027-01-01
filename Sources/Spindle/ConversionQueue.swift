@@ -855,7 +855,7 @@ class ConversionQueue {
             let status = ContentRouter.handleCompletedRip(
                 folderPath: route.folderPath, discName: route.discName,
                 discIdentity: route.discIdentity, titleDurationsSeconds: route.titleDurationsSeconds,
-                rippedTitles: route.rippedTitles)
+                rippedTitles: route.rippedTitles, seriesHint: route.seriesHint)
             ripper.delegate?.mediaRipperDidUpdateStatus(status)
             Logger.shared.logQueue(status, level: .info)
             outputFiles = Self.resolveRoutedPaths(outputFiles)

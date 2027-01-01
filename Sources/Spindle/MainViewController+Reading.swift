@@ -5,6 +5,8 @@ struct DiscLookup {
     var title: String?
     var libraryName: String?
     var album: AlbumRelease?
+    /// The label names a TV series (advisory; see probeLikelySeries).
+    var likelySeries: Bool = false
 }
 
 /// Two drives read two discs at once. Each disc keeps its own lookup, and the
@@ -16,7 +18,8 @@ extension MainViewController {
     /// Keep what the lookup for `drive`'s disc found.
     func rememberLookup(for drive: OpticalDrive) {
         discLookups[drive.mountPoint] = DiscLookup(
-            title: resolvedDiscTitle, libraryName: resolvedLibraryName, album: resolvedAlbum)
+            title: resolvedDiscTitle, libraryName: resolvedLibraryName, album: resolvedAlbum,
+            likelySeries: resolvedLikelySeries)
     }
 
     /// Make `drive`'s disc the one the rip settings are built for, so a rip
@@ -26,6 +29,7 @@ extension MainViewController {
         resolvedDiscTitle = lookup.title
         resolvedLibraryName = lookup.libraryName
         resolvedAlbum = lookup.album
+        resolvedLikelySeries = lookup.likelySeries
     }
 
     // MARK: - Reading progress

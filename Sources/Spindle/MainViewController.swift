@@ -84,6 +84,9 @@ class MainViewController: NSViewController {
     internal var resolvedLibraryName: String?
     /// The album for an audio CD in the drive, once MusicBrainz has answered.
     internal var resolvedAlbum: AlbumRelease? = nil
+    /// A probe says the disc's label names a TV series (advisory only: the
+    /// title durations still decide movie-vs-TV; see probeLikelySeries).
+    internal var resolvedLikelySeries: Bool = false
     /// Discs (by mount point) to import as home videos though they're pressed:
     /// detected as home-made, or marked so in the "Which film is this?" window.
     internal var homeVideoMounts: Set<String> = []
@@ -604,6 +607,7 @@ class MainViewController: NSViewController {
         // Update the source label to show current disc status
         if detectedDrives.isEmpty {
             resolvedDiscTitle = nil
+            resolvedLikelySeries = false
             sourceLabel.stringValue = "No disc detected – insert a DVD, Blu-ray, CD or data disc"
             ripButton.isEnabled = false
         } else {
@@ -722,6 +726,7 @@ extension MainViewController: DriveDetectorDelegate {
             self.resolvedDiscTitle = nil
             self.resolvedLibraryName = nil
             self.resolvedAlbum = nil
+            self.resolvedLikelySeries = false
             self.rememberLookup(for: drive)
             self.updateDriveDropdown()
             // Auto-rip only after the lookup resolves (or fails) so the rip is
@@ -778,6 +783,7 @@ extension MainViewController: DriveDetectorDelegate {
             self.homeVideoMounts.remove(drive.mountPoint)
             self.resolvedDiscTitle = nil
             self.resolvedAlbum = nil
+            self.resolvedLikelySeries = false
             self.appendToLog("Disc ejected: \(drive.displayName)")
             self.updateDriveDropdown()
         }

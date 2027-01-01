@@ -32,7 +32,8 @@ extension MediaRipper {
             folderPath: organizedOutputDirectory,
             discName: (dvdPath as NSString).lastPathComponent,
             discIdentity: DiscIdentity.compute(forDiscAt: dvdPath),
-            titleDurationsSeconds: titles.map { Int($0.duration) })
+            titleDurationsSeconds: titles.map { Int($0.duration) },
+            seriesHint: configuration.likelySeries)
         let (titlesToRip, tvSelection) = chooseDVDTitles(titles, configuration: configuration,
                                                           homeVideo: homeVideo)
         delegate?.mediaRipperDidUpdateStatus("Titles to rip: \(titlesToRip.map({ $0.number }))")
@@ -169,6 +170,18 @@ extension MediaRipper {
         if configuration.selectedTitles.isEmpty, let tv = Self.tvEpisodeSelection(for: titles) {
             let chosen = (tv.episodes + (configuration.ripBonusFeatures ? tv.extras : [])).sorted()
             Logger.shared.log("TV disc: episodes are titles \(tv.episodes.map { titles[$0].number }), "
+                              + "play-all \(tv.playAll.map { titles[$0].number }), "
+                              + "extras \(tv.extras.map { titles[$0].number })", level: .info, category: .dvdRipping)
+            return (chosen.map { titles[$0] }, tv)
+        }
+        // A label probe named a series, but the durations alone didn't
+        // classify one (two feature-length episodes and no play-all join,
+        // say). Still choose the episodes — advisory only: routing doesn't
+        // auto-file these without the classifier's own TV verdict.
+        if configuration.selectedTitles.isEmpty, configuration.likelySeries,
+           let tv = Self.tvAdvisoryEpisodeSelection(for: titles) {
+            let chosen = (tv.episodes + (configuration.ripBonusFeatures ? tv.extras : [])).sorted()
+            Logger.shared.log("TV disc (label probe): episodes are titles \(tv.episodes.map { titles[$0].number }), "
                               + "play-all \(tv.playAll.map { titles[$0].number }), "
                               + "extras \(tv.extras.map { titles[$0].number })", level: .info, category: .dvdRipping)
             return (chosen.map { titles[$0] }, tv)
@@ -574,6 +587,17 @@ extension MediaRipper {
     /// Titles that play the same cells as an earlier title are duplicates
     /// (another angle or menu entry for the same episode) and are ignored.
     static func tvEpisodeSelection(for titles: [DVDTitle]) -> TVEpisodeSelection? {
+        episodeSelection(for: titles, select: TVEpisodeSelection.select)
+    }
+
+    /// Advisory variant for a disc the label names as a series (see
+    /// `chooseDVDTitles`): requires only two similar-length titles.
+    static func tvAdvisoryEpisodeSelection(for titles: [DVDTitle]) -> TVEpisodeSelection? {
+        episodeSelection(for: titles, select: TVEpisodeSelection.selectAdvisory)
+    }
+
+    private static func episodeSelection(for titles: [DVDTitle],
+                                         select: ([Double]) -> TVEpisodeSelection?) -> TVEpisodeSelection? {
         var seen = Set<String>()
         let durations: [Double] = titles.map { title in
             guard !title.cellRanges.isEmpty else { return title.duration }
@@ -581,7 +605,7 @@ extension MediaRipper {
                 .joined(separator: ",")
             return seen.insert(key).inserted ? title.duration : 0
         }
-        return TVEpisodeSelection.select(durationsSeconds: durations)
+        return select(durations)
     }
 
     func filterTitlesToRip(titles: [DVDTitle], selectedTitles: [Int],

@@ -45,6 +45,7 @@ extension MainViewController {
             }
             let placeholder = DiscTitleQuery.placeholderName()
             resolvedDiscTitle = placeholder
+            resolvedLikelySeries = false
             rememberLookup(for: drive)
             updateDriveDropdown()
             autoStartRipping(for: drive)
@@ -57,23 +58,39 @@ extension MainViewController {
                                        + "has no copy protection or region lock: importing it as a home video.")
                 return
             }
-            // Nothing found for a film's label: rip under the label as a film
-            // name and ask. A TV disc keeps its label ("FIREFLY_D1"), so its
-            // discs don't share a folder.
-            let unfoundName = Self.unfoundRipName(forLabel: drive.name)
-            let title = resolution?.best.displayName ?? unfoundName
-            self.resolvedDiscTitle = title
-            self.resolvedLibraryName = resolution?.best.libraryName
-            self.rememberLookup(for: drive)
-            self.updateDriveDropdown()
-            if let resolution = resolution, let t = title {
-                self.appendToLog(resolution.isConfident ? "Disc identified: \(t)" : "Disc might be \(t) (not sure)")
+            /// Finish identifying the disc and start its rip.
+            func proceed() {
+                // Nothing found for a film's label: rip under the label as a film
+                // name and ask. A TV disc keeps its label ("FIREFLY_D1"), so its
+                // discs don't share a folder.
+                let unfoundName = Self.unfoundRipName(forLabel: drive.name)
+                let title = resolution?.best.displayName ?? unfoundName
+                self.resolvedDiscTitle = title
+                self.resolvedLibraryName = resolution?.best.libraryName
+                self.rememberLookup(for: drive)
+                self.updateDriveDropdown()
+                if let resolution = resolution, let t = title {
+                    self.appendToLog(resolution.isConfident ? "Disc identified: \(t)" : "Disc might be \(t) (not sure)")
+                }
+                self.autoStartRipping(for: drive)
+                if let resolution = resolution {
+                    self.askWhichFilm(for: drive, resolution: resolution)
+                } else if let name = unfoundName {
+                    self.askWhichFilm(forUnfoundDisc: drive, ripName: name)
+                }
             }
-            self.autoStartRipping(for: drive)
-            if let resolution = resolution {
-                self.askWhichFilm(for: drive, resolution: resolution)
-            } else if let name = unfoundName {
-                self.askWhichFilm(forUnfoundDisc: drive, ripName: name)
+            // Not sure which film this is: the label may name a TV series,
+            // which a movie search can't see (a "COLUMBO" disc looks like a
+            // 2019 documentary). Ask the TV providers before ripping —
+            // advisory only; the title durations still decide movie-vs-TV.
+            if resolution?.isConfident == true {
+                self.resolvedLikelySeries = false
+                proceed()
+            } else {
+                self.probeLikelySeries(volumeName: drive.name) { likely in
+                    self.resolvedLikelySeries = likely
+                    proceed()
+                }
             }
         }
     }
